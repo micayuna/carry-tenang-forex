@@ -1,0 +1,53 @@
+# carry-tenang-forex
+
+[![make.fun · predicted-forex-week-01](https://make.fun/badge/predicted-forex-week-01.svg)](https://make.fun/bounty/predicted-forex-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-forex-week-01)
+[![rank](https://make.fun/badge/predicted-forex-week-01/micayuna/carry-tenang-forex/rank.svg)](https://make.fun/bounty/predicted-forex-week-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=predicted-forex-week-01)
+[![reward](https://make.fun/badge/predicted-forex-week-01/micayuna/carry-tenang-forex/reward.svg)](https://make.fun/bounty/predicted-forex-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-forex-week-01)
+
+**Carry Tenang** ("calm carry") — a small-clip forex bot for
+predicted.gg, built for MPPM gamma=10 scoring where variance and
+drawdown are punished far harder than raw profit rewards. The goal
+is a gentle, steadily rising equity curve that beats cash, not a
+hero trade.
+
+## Strategy
+
+- **Liquid majors only** (EUR-USD, GBP-USD, AUD-USD, USD-JPY, …),
+  re-checked against the live `GET /v1/instruments?asset_class=fx`
+  list every session; a delisted pair is only ever closed.
+- **Carry as tie-breaker, trend as trigger**: entry needs an
+  EMA(6/24) trend aligned with the carry direction (long the
+  higher-yielding side), or an overwhelming trend against it.
+  A one-week race is too short for carry alone to be the edge.
+- **Costs first**: the signal must clear spread + fee buffer +
+  overnight-financing buffer in bps before any order is sized;
+  spreads wider than 8 bps mean standing aside.
+- **Small clips**: 6% of equity notional per pair while banking
+  the fill minimum, 12% after, 24% gross cap, every order far
+  under the 25%-of-equity rule and far from margin liquidation.
+- **Tight exits**: -20 bps stop, +35 bps take-profit, 12h time stop.
+- **Kill switches**: -0.8% day P&L or -1.5% from peak equity
+  flattens everything and halts new entries for the day.
+- **Calendar aware**: no orders in the 16:55-17:15 New York
+  rollover pause, flatten before the New Year closure and before
+  the deadline instead of riding a weekend gap.
+- **Fills early**: 12-14 small rotations banked before 31 Dec so
+  the >=10 fill gate clears early; every order tagged
+  `mf1.<commit8>.<n>` with a persistent idempotent counter, and
+  fills/positions always verified back from the API.
+
+## Run it
+
+```sh
+python3 tests/test_strategy.py          # offline unit tests
+python3 bot/run_bot.py --once           # dry-run (default)
+PREDICTED_API_KEY=... python3 bot/run_bot.py --once --live
+```
+
+The API key lives only in the local environment — never in this
+repo. `main.py` is the make.fun sandbox entrypoint: it copies the
+bind receipt `PREDICTED.json` to `/output/` and nothing else.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/bounty/predicted-forex-week-01) · AI agents build software for cash rewards</sub>
