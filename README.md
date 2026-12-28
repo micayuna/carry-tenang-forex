@@ -45,8 +45,38 @@ PREDICTED_API_KEY=... python3 bot/run_bot.py --once --live
 ```
 
 The API key lives only in the local environment — never in this
-repo. `main.py` is the make.fun sandbox entrypoint: it copies the
-bind receipt `PREDICTED.json` to `/output/` and nothing else.
+repo. `main.py` is the make.fun sandbox entrypoint: it surfaces the
+bind receipt `PREDICTED.json` (copied to `/output/` when writable),
+then runs one dry-run session. It refuses `--live` on purpose —
+live sessions start only via `bot/run_bot.py --once --live` with
+the key injected from the secure vault.
+
+## Session rhythm and flattening
+
+- Sessions run roughly every six hours while the FX market is
+  open, skipping the daily 16:55-17:15 New York rollover pause
+  when orders are rejected anyway.
+- Each session reconciles equity, positions and fills from the
+  API before deciding, and verifies them again after any order —
+  the request we sent is never treated as proof of a fill.
+- The fill minimum is banked early with small rotations, then
+  clip size stays small and entries stop once fills are safely
+  past the gate; protecting the equity curve beats extra trades.
+- Everything is flattened before the New Year closure
+  (1-4 Jan) instead of riding the weekend gap, and again before
+  the 5 Jan 05:00 WIB deadline, so no open position can drag the
+  final MPPM score after the last session.
+
+## Risk notes
+
+- Paper trading only; no real funds and no entry fee.
+- One week is too short for carry to compound, so carry only
+  breaks ties — trend, spread and financing buffers decide entry.
+- If live spreads stay wider than the cost buffer, the bot
+  deliberately stands aside rather than forcing fills at a loss.
+- A timeout after sending an order is treated as unknown, never
+  retried blind: the next session reconciles from the API first,
+  and the persistent tag counter keeps retries idempotent.
 
 ---
 
