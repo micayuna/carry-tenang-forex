@@ -51,6 +51,17 @@ then runs one dry-run session. It refuses `--live` on purpose —
 live sessions start only via `bot/run_bot.py --once --live` with
 the key injected from the secure vault.
 
+State (order counter, trend history) path: `CARRY_TENANG_STATE`
+env override always wins — the live operator sets it to a
+persistent writable file so the idempotent counter survives
+sessions. Without it, `bot/run_bot.py` uses `bot/state.json` when
+the repo folder is writable and `/tmp/carry-tenang-state.json`
+otherwise (including when `MAKEFUN_OUTPUT_DIR` is set, i.e. the
+read-only grader sandbox); `main.py` defaults the dry session to
+the `/tmp` path. A failed state write only warns, never crashes,
+and a live order is skipped if its counter could not be persisted
+first.
+
 ## Session rhythm and flattening
 
 - Sessions run roughly every six hours while the FX market is
